@@ -201,11 +201,13 @@ export function applyTheme() {
   else root.setAttribute('data-theme', t);
 }
 
+const PASSWORD_MIN = 8;
+
 function authDialog(mode, repaint) {
   modal(mode === 'signup' ? 'Crea account' : 'Accedi', (close) => {
     const name = el('input', { class: 'input', placeholder: 'Come ti chiami', autocomplete: 'name' });
     const email = el('input', { class: 'input', type: 'email', placeholder: 'email@esempio.it', autocomplete: 'email', inputmode: 'email' });
-    const pass = el('input', { class: 'input', type: 'password', placeholder: 'Password', autocomplete: mode === 'signup' ? 'new-password' : 'current-password' });
+    const pass = el('input', { class: 'input', type: 'password', placeholder: mode === 'signup' ? `Almeno ${PASSWORD_MIN} caratteri` : 'Password', minLength: mode === 'signup' ? PASSWORD_MIN : null, autocomplete: mode === 'signup' ? 'new-password' : 'current-password' });
     const msg = el('p', { style: 'font-size:.85rem;color:var(--warn);min-height:1.2rem' });
     const submit = el('button', { class: 'btn primary', type: 'submit', text: mode === 'signup' ? 'Crea account' : 'Accedi' });
     const avviso = el('div');
@@ -292,7 +294,7 @@ function authDialog(mode, repaint) {
 /** Aperta quando si torna dall'email di recupero password. */
 export function newPasswordDialog() {
   return modal('Scegli una nuova password', (close) => {
-    const pass = el('input', { class: 'input', type: 'password', autocomplete: 'new-password', placeholder: 'Almeno 6 caratteri' });
+    const pass = el('input', { class: 'input', type: 'password', autocomplete: 'new-password', placeholder: `Almeno ${PASSWORD_MIN} caratteri`, minLength: PASSWORD_MIN, required: true });
     const msg = el('p', { style: 'font-size:.85rem;color:var(--warn);min-height:1.2rem' });
     const submit = el('button', { class: 'btn primary', type: 'submit', text: 'Salva password' });
 
@@ -383,7 +385,7 @@ function traduci(message = '') {
   }
   if (m.includes('invalid login')) return 'Email o password non corretti.';
   if (m.includes('already registered')) return 'Questa email è già registrata: prova ad accedere.';
-  if (m.includes('password')) return 'La password deve avere almeno 6 caratteri.';
+  if (m.includes('password')) return `La password è troppo debole: servono almeno ${PASSWORD_MIN} caratteri.`;
   if (m.includes('failed to fetch')) return 'Nessuna connessione al server.';
   return message || 'Qualcosa è andato storto.';
 }

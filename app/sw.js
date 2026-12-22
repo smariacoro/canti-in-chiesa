@@ -2,7 +2,7 @@
 // Strategia: cache-first con aggiornamento in background (stale-while-revalidate),
 // così in chiesa l'apertura è istantanea anche con una linea pessima.
 
-const VERSION = 'v17';
+const VERSION = 'v18';
 const CACHE = `canti-in-chiesa-${VERSION}`;
 
 const PRECACHE = [

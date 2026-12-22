@@ -6,6 +6,8 @@ export function el(tag, props = {}, children = []) {
     if (v === null || v === undefined || v === false) continue;
     if (k === 'class') node.className = v;
     else if (k === 'text') node.textContent = v;
+    // solo per simboli e testo scritti nel codice: mai per dati dei canti o
+    // delle scalette, che arrivano da altri utenti. Per quelli c'è `text`.
     else if (k === 'html') node.innerHTML = v;
     else if (k === 'dataset') Object.assign(node.dataset, v);
     else if (k.startsWith('on') && typeof v === 'function') node.addEventListener(k.slice(2), v);

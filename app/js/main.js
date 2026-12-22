@@ -96,12 +96,19 @@ function paintSyncDot() {
 
 async function handleAuthRedirect({ type, error }) {
   if (error) {
-    toast(error.includes('expired') ? 'Il link è scaduto: richiedine un altro.' : error, 6000);
+    // il testo dell'errore arriva dall'indirizzo, quindi può averlo scritto
+    // chiunque: si mostrano solo frasi nostre
+    toast(error === 'altro_account'
+      ? 'Quel link è di un altro account. Per usarlo, prima esci da quello attuale.'
+      : /expired|invalid/i.test(error)
+        ? 'Il link è scaduto o già usato: richiedine un altro.'
+        : 'Il link non ha funzionato: richiedine un altro.', 6000);
     navigate('#/impostazioni');
     return;
   }
   const user = await sync.loadUser();
-  if (type === 'recovery') {
+  // chi arriva da un invito non ha ancora una password: la sceglie qui
+  if (type === 'recovery' || type === 'invite') {
     await newPasswordDialog();
     navigate('#/impostazioni');
   } else {

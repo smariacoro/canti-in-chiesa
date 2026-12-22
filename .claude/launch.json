@@ -4,8 +4,8 @@
     {
       "name": "canti",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8191", "--directory", "app"],
-      "port": 8191
+      "runtimeArgs": ["-m", "http.server", "8193", "--directory", "app"],
+      "port": 8193
     }
   ]
 }

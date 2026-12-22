@@ -87,17 +87,23 @@ begin
     execute format('create policy "coro_select" on public.%I for select to authenticated using (true)', t);
     execute format('create policy "coro_insert" on public.%I for insert to authenticated with check (true)', t);
     execute format('create policy "coro_update" on public.%I for update to authenticated using (true) with check (true)', t);
-    execute format('create policy "coro_delete" on public.%I for delete to authenticated using (true)', t);
   end loop;
 end;
 $$;
 
+-- Permessi minimi. L'app non cancella mai righe (le scalette eliminate restano
+-- con data.deleted = true), quindi nessuno può svuotare le tabelle dal telefono.
+revoke all on public.songs, public.setlists, public.app_state from anon;
+revoke delete, truncate, references, trigger
+  on public.songs, public.setlists, public.app_state from authenticated;
+
 -- ------------------------------------------------------------------ note
 --
 -- Chi può iscriversi
---   Di serie chiunque conosca l'indirizzo dell'app può crearsi un account.
---   Per limitarlo al solo coro, in Authentication > Providers > Email spegni
---   "Enable sign ups" e crea tu gli utenti da Authentication > Users.
+--   Di serie chiunque conosca l'indirizzo dell'app può crearsi un account, e
+--   chi ha un account può modificare tutto: LE ISCRIZIONI VANNO TENUTE CHIUSE.
+--   In Authentication > Sign In / Providers spegni "Allow new users to sign up";
+--   chi manca si aggiunge da Authentication > Users > Add user.
 --
 -- Conferma via email
 --   Se lasci attivo "Confirm email", dopo la registrazione arriva un messaggio

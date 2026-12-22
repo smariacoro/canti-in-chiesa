@@ -2,6 +2,10 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
+<!-- Seconda barriera: il browser esegue solo gli script dell'app e parla solo
+     con Supabase e con il sito delle letture. Se cambia l'indirizzo in config.js
+     o si aggiunge un servizio, va aggiornato connect-src. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://guvishdyqgpfclvvaakg.supabase.co https://feed.evangelizo.org; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Canti in Chiesa</title>
 <meta name="description" content="I canti del coro della Basilica Santuario Madre del Buon Consiglio, sempre disponibili anche senza rete.">

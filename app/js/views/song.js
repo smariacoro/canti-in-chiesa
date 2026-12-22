@@ -265,8 +265,22 @@ export function songView(root, params, id) {
  * canti, senza dover incollare link a mano uno per uno.
  */
 export function videoUrl(song) {
-  if (song.video) return song.video;
+  const video = linkYouTube(song.video);
+  if (video) return video;
   return `https://www.youtube.com/results?search_query=${encodeURIComponent(`${song.title} canto liturgico`)}`;
+}
+
+/**
+ * Il link se porta davvero a YouTube, altrimenti null. Il campo lo può scrivere
+ * chiunque abbia un account: senza controllo, «Ascolta» potrebbe aprire una
+ * pagina truffa o eseguire codice (`javascript:`).
+ */
+function linkYouTube(link) {
+  try {
+    const u = new URL(link);
+    const ok = /^https?:$/.test(u.protocol) && /^((www|m|music)\.)?(youtube\.com|youtu\.be)$/.test(u.hostname);
+    return ok ? u.href.replace(/^http:/, 'https:') : null;
+  } catch (e) { return null; }
 }
 
 /** Accetta un link completo, un link breve o il solo codice del video. */
@@ -274,7 +288,11 @@ function normalizeVideo(input) {
   const v = String(input || '').trim();
   if (!v) return null;
   if (/^[\w-]{11}$/.test(v)) return `https://www.youtube.com/watch?v=${v}`;
-  if (/^https?:\/\//i.test(v)) return v;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(v)) {
+    const link = linkYouTube(v);
+    if (!link) toast('Il link del video deve essere di YouTube: non è stato salvato.', 5000);
+    return link;
+  }
   return `https://www.youtube.com/results?search_query=${encodeURIComponent(v)}`;
 }
 

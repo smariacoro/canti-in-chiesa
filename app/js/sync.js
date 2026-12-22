@@ -164,6 +164,14 @@ class Sync extends EventTarget {
     const type = p.get('type') || '';
     if (!token && !error) return null;
 
+    // Un link costruito ad arte potrebbe far entrare qualcuno, senza che se ne
+    // accorga, nell'account di un altro: chi è già dentro non viene mai spostato.
+    const altro = token && this.user && this.user.id && idDelToken(token) !== this.user.id;
+    if (altro) {
+      history.replaceState(null, '', location.pathname + location.search + '#/canti');
+      return { type, error: 'altro_account' };
+    }
+
     if (token) {
       this._store({
         access_token: token,
@@ -287,6 +295,14 @@ class Sync extends EventTarget {
 /** Indirizzo dell'app, da passare a Supabase per i link nelle email. */
 function appUrl() {
   return location.origin + location.pathname.replace(/index\.html$/, '');
+}
+
+/** L'utente a cui appartiene un token (è scritto dentro, in chiaro). */
+function idDelToken(token) {
+  try {
+    const b64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(atob(b64)).sub || null;
+  } catch (e) { return null; }
 }
 
 function userFrom(u) {

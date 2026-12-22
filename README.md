@@ -102,13 +102,17 @@ telefono. Il progetto Supabase è già collegato in `app/config.js`
    telefono non esiste: l'account viene comunque attivato, ma l'utente vede una
    pagina di errore.
 
-Poi pubblica di nuovo: da *Impostazioni → Coro condiviso* ognuno si crea
-l'account.
+Se cambi progetto Supabase, aggiorna l'indirizzo anche nella riga
+`Content-Security-Policy` di `app/index.html`: il browser blocca tutti gli altri.
 
 La chiave `anon` è fatta per stare nel telefono: a proteggere i dati sono le
-policy RLS dello schema, che richiedono un utente autenticato. Per impedire che
-si iscriva chiunque, in *Authentication → Providers → Email* spegni
-**Enable sign ups** e crea tu gli account del coro.
+policy RLS dello schema, che richiedono un utente autenticato. **Chi ha un account
+può modificare tutto, quindi le iscrizioni vanno tenute chiuse**: in
+*Authentication → Sign In / Providers* spegni **Allow new users to sign up** e
+aggiungi tu chi manca da *Authentication → Users → Add user*.
+
+Regola per chi modifica il codice: canti e scalette arrivano da altri telefoni,
+quindi nella pagina vanno sempre con `text`, mai con `html`.
 
 Le modifiche fatte senza rete restano in coda e partono da sole quando torna il
 campo. Una modifica ancora da inviare non viene mai sovrascritta da quello che

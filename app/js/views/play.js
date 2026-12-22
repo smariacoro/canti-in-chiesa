@@ -84,8 +84,7 @@ export function playView(root, params, id) {
     shownKey ? el('button', {
       class: 'pill', type: 'button', title: `Ascolta ${keyLabel(shownKey)}`,
       onclick: () => { unlockAudio(); playKey(shownKey); },
-      html: `<span class="k">&#9834;</span><span>${shownKey}</span>`,
-    }) : null,
+    }, [el('span', { class: 'k', html: '&#9834;' }), el('span', { text: shownKey })]) : null,
     song.bpm ? el('button', {
       class: 'pill', type: 'button', title: 'Metronomo',
       onclick: (e) => {
@@ -93,8 +92,7 @@ export function playView(root, params, id) {
         const on = metro.toggle(song.bpm, song.meter || 4, song.strum || null);
         e.currentTarget.classList.toggle('active', on !== false && metro.running);
       },
-      html: `<span class="k">&#9654;</span><span>${song.bpm}</span>`,
-    }) : null,
+    }, [el('span', { class: 'k', html: '&#9654;' }), el('span', { text: song.bpm })]) : null,
     el('button', {
       class: 'pill', type: 'button', 'aria-label': 'Riduci il testo',
       text: 'A−', onclick: () => zoom(-1),

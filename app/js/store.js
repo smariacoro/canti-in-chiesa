@@ -350,15 +350,17 @@ class Store extends EventTarget {
     // Confrontare le date non servirebbe, anzi: quella locale viene dall'orologio
     // del telefono e quella remota da quello del server, e non sono confrontabili.
     for (const r of songs) {
+      if (!idValido(r.id)) continue;
       const cur = this.state.songs[r.id];
       if (cur && cur.dirty) continue;
       this.state.songs[r.id] = { ...normalizeSong(r), dirty: false };
       touched = true;
     }
     for (const r of setlists) {
+      if (!idValido(r.id)) continue;
       const cur = this.state.setlists[r.id];
       if (cur && cur.dirty) continue;
-      this.state.setlists[r.id] = { ...r, dirty: false };
+      this.state.setlists[r.id] = { ...normalizeSetlist(r), dirty: false };
       touched = true;
     }
     // Solo una novità vera fa ridisegnare: se ogni lettura segnalasse un cambio,
@@ -388,8 +390,8 @@ class Store extends EventTarget {
     if (!data || data.app !== 'canti-in-chiesa') throw new Error('File non riconosciuto');
     if (replace) { this.state.songs = {}; this.state.setlists = {}; this.state.hidden = []; }
     let n = 0;
-    for (const s of data.songs || []) { this.state.songs[s.id] = { ...normalizeSong(s), dirty: true }; n++; }
-    for (const s of data.setlists || []) { this.state.setlists[s.id] = { ...s, dirty: true }; n++; }
+    for (const s of lista(data.songs).filter((x) => idValido(x.id))) { this.state.songs[s.id] = { ...normalizeSong(s), dirty: true }; n++; }
+    for (const s of lista(data.setlists).filter((x) => idValido(x.id))) { this.state.setlists[s.id] = { ...normalizeSetlist(s), dirty: true }; n++; }
     if (Array.isArray(data.hidden)) this._setHidden([...new Set([...this.state.hidden, ...data.hidden])]);
     this._save();
     this._emit();
@@ -430,6 +432,29 @@ export function songText(song) {
   return t;
 }
 
+// I record scaricati li ha scritti un altro telefono, o chiunque abbia un
+// account: un campo del tipo sbagliato non deve poter bloccare l'app di tutti.
+const idValido = (id) => typeof id === 'string' && id !== '' && id !== '__proto__';
+const lista = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
+const parole = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []);
+const testo = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
+const numero = (v, min, max) => {
+  const n = Number(v);
+  return v !== null && v !== '' && n >= min && n <= max ? n : null;
+};
+
+export function normalizeSetlist(s) {
+  return {
+    ...s,
+    date: testo(s.date, 10),
+    title: testo(s.title, 300),
+    notes: testo(s.notes, 20000),
+    items: lista(s.items).filter((i) => idValido(i.songId)).map((i) => ({
+      ...i, moment: testo(i.moment, 40) || null, note: testo(i.note, 2000),
+    })),
+  };
+}
+
 export function normalizeSong(s) {
   return {
     meter: 4,
@@ -444,7 +469,34 @@ export function normalizeSong(s) {
     video: null,
     strum: null,
     ...s,
-    moments: [...(s.moments || [])].sort((a, b) => momentRank(a) - momentRank(b)),
+    title: testo(s.title, 300),
+    key: testo(s.key, 24) || null,
+    bpm: numero(s.bpm, 1, 400),
+    meter: [2, 3, 4, 6].includes(Number(s.meter)) ? Number(s.meter) : 4,
+    capo: numero(s.capo, 0, 12) || 0,
+    notes: testo(s.notes, 20000),
+    video: testo(s.video, 500) || null,
+    strum: testo(s.strum, 24) || null,
+    organ: s.organ && typeof s.organ === 'object' ? {
+      ...s.organ,
+      text: testo(s.organ.text, 50000),
+      registration: testo(s.organ.registration, 2000),
+      abc: testo(s.organ.abc, 100000),
+    } : null,
+    seasons: parole(s.seasons),
+    sections: lista(s.sections).map((sec) => ({
+      ...sec,
+      lines: lista(sec.lines).map((l) => ({
+        ...l,
+        s: lista(l.s).map((g) => {
+          const seg = { ...g };
+          if ('c' in seg) seg.c = testo(seg.c, 200);
+          if ('t' in seg) seg.t = testo(seg.t, 5000);
+          return seg;
+        }),
+      })),
+    })),
+    moments: parole(s.moments).sort((a, b) => momentRank(a) - momentRank(b)),
   };
 }
 
