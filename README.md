@@ -37,8 +37,8 @@ sia su iPhone. Non c'è niente da compilare — è HTML, CSS e JavaScript puri.
   poi tutti gli altri, perché capita di volere un canto della comunione all'offertorio.
   Si possono mettere più canti nello stesso momento (in coda all'ingresso, all'offertorio e alla comunione; altrove i successivi sono segnati *extra*)
   o fuori schema.
-- **Pulizia automatica**: finito il mese (da mezzogiorno del giorno 1), le sue scalette
-  vengono eliminate per tutti. Il mese lo stabilisce la data con cui risponde il sito,
+- **Pulizia automatica**: le scalette vengono eliminate per tutti due mesi dopo la
+  loro data. Che giorno è lo stabilisce la data con cui risponde il sito,
   non l'orologio del telefono, che se sbagliato cancellerebbe quelle in corso.
 - **Canti suggeriti dalle letture**: nella scaletta, per la data della messa, l'app
   scarica le letture del giorno e propone per ogni momento i canti che ne riprendono le

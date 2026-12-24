@@ -6,7 +6,7 @@
 // lettura; fra dispositivi diversi vince l'ultima scrittura arrivata al server.
 
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js';
-import { store, meseCorrente } from './store.js';
+import { store, limiteScalette } from './store.js';
 
 const AUTH_KEY = 'cic.auth.v1';
 
@@ -294,18 +294,18 @@ class Sync extends EventTarget {
 }
 
 /**
- * Elimina le scalette dei mesi finiti. L'eliminazione arriva a tutto il coro,
- * quindi il mese non lo decide l'orologio del telefono, che può essere
+ * Elimina le scalette di oltre due mesi fa. L'eliminazione arriva a tutto il
+ * coro, quindi la data di oggi non la decide l'orologio del telefono, che può essere
  * sbagliato, ma la data con cui risponde il sito. Senza rete non si tocca nulla.
  */
 export async function pulisciScalette() {
-  if (!store.oldSetlists(meseCorrente()).length) return 0;
+  if (!store.oldSetlists(limiteScalette()).length) return 0;
   try {
     // HEAD: il service worker non la serve dalla cache
     const r = await fetch('manifest.webmanifest', { method: 'HEAD', cache: 'no-store' });
     const data = new Date(r.headers.get('date') || NaN);
     if (!r.ok || Number.isNaN(data.getTime())) return 0;
-    return store.purgeSetlists(meseCorrente(data));
+    return store.purgeSetlists(limiteScalette(data));
   } catch (e) {
     return 0;
   }

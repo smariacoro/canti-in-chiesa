@@ -263,14 +263,14 @@ class Store extends EventTarget {
     this._emit();
   }
 
-  /** Scalette di un mese già finito alla data indicata ("AAAA-MM"). */
-  oldSetlists(mese) {
-    return this.setlists.filter((s) => meseFinito(s.date, mese));
+  /** Scalette precedenti alla data limite ("AAAA-MM-GG"). */
+  oldSetlists(limite) {
+    return this.setlists.filter((s) => scalettaScaduta(s.date, limite));
   }
 
   /** Le elimina, qui e (alla prossima sincronizzazione) per tutti. */
-  purgeSetlists(mese) {
-    const vecchie = this.oldSetlists(mese);
+  purgeSetlists(limite) {
+    const vecchie = this.oldSetlists(limite);
     if (!vecchie.length) return 0;
     for (const s of vecchie) {
       this.state.setlists[s.id] = { ...s, deleted: true, items: [], notes: '', updatedAt: nowIso(), dirty: true };
@@ -407,17 +407,23 @@ class Store extends EventTarget {
   }
 }
 
+/** Per quanti mesi si tengono le scalette passate. */
+const MESI_SCALETTE = 2;
+
 /**
- * Il mese in corso ai fini della pulizia, come "AAAA-MM". Passa al nuovo solo a
- * mezzogiorno del primo: la messa del 31 sera non sparisce mentre la si canta.
+ * Le scalette con data precedente a questa ("AAAA-MM-GG") sono da eliminare:
+ * due mesi prima di oggi. Se il giorno non esiste (30 aprile -> 30 febbraio)
+ * vale l'ultimo di quel mese.
  */
-export function meseCorrente(adesso = new Date()) {
-  const d = new Date(adesso.getTime() - 12 * 3600 * 1000);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+export function limiteScalette(adesso = new Date()) {
+  const d = new Date(adesso.getFullYear(), adesso.getMonth() - MESI_SCALETTE, 1);
+  const ultimo = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  d.setDate(Math.min(adesso.getDate(), ultimo));
+  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
 }
 
-export function meseFinito(data, mese = meseCorrente()) {
-  return /^\d{4}-\d{2}-\d{2}$/.test(data || '') && data.slice(0, 7) < mese;
+export function scalettaScaduta(data, limite = limiteScalette()) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(data || '') && data < limite;
 }
 
 function sameIds(a, b) {
