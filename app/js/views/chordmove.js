@@ -4,7 +4,8 @@
 //
 // Due modi di spostarli, perché sul telefono il trascinamento non è sempre
 // comodo: trascinare l'accordo, oppure toccarlo e poi toccare la parola.
-// Con un accordo selezionato, le frecce lo spostano di una parola alla volta.
+// Con un accordo selezionato, le frecce lo spostano di un posto alla volta.
+// Nelle parole di tre o più sillabe ogni sillaba è un posto a sé.
 // Ci si sposta solo dentro la stessa riga: è quasi sempre lì l'errore, e così
 // scorrendo la pagina col dito non si rischia di portare un accordo altrove.
 
@@ -43,8 +44,8 @@ export function chordMoveView(root, song, { transpose = 0, setlistId = null } = 
 
   // ------------------------------------------------------------ barra in alto
   const frecce = el('div', { class: 'cm-nudge', hidden: true }, [
-    el('button', { class: 'btn small', type: 'button', html: '&#9664;&nbsp; parola prima', onclick: () => sposta(-1) }),
-    el('button', { class: 'btn small', type: 'button', html: 'parola dopo&nbsp; &#9654;', onclick: () => sposta(1) }),
+    el('button', { class: 'btn small', type: 'button', html: '&#9664;&nbsp; indietro', onclick: () => sposta(-1) }),
+    el('button', { class: 'btn small', type: 'button', html: 'avanti&nbsp; &#9654;', onclick: () => sposta(1) }),
     el('button', { class: 'btn small ghost', type: 'button', text: 'Fatto', onclick: () => seleziona(null) }),
   ]);
 
@@ -65,7 +66,7 @@ export function chordMoveView(root, song, { transpose = 0, setlistId = null } = 
     ]),
     el('p', {
       class: 'cm-hint',
-      text: 'Trascina un accordo sulla parola giusta, oppure toccalo e poi tocca la parola. Il testo non cambia.',
+      text: 'Trascina un accordo sulla parola giusta, oppure toccalo e poi tocca la parola. Le parole lunghe sono divise in sillabe. Il testo non cambia.',
     }),
     frecce,
   ]));
@@ -111,9 +112,23 @@ export function chordMoveView(root, song, { transpose = 0, setlistId = null } = 
     };
 
     if (r.tokens.some((t) => t.slot < 0)) nodo.append(casella(-1, '·', 'cm-edge'));
+    // un accordo può sporgere se dopo di lui c'è abbastanza testo libero:
+    // altrimenti allargherebbe la sillaba e la parola si leggerebbe spezzata
+    const sporge = (j) => {
+      const qui = r.tokens.filter((t) => t.slot === j);
+      if (!qui.length) return false;
+      const serve = qui.reduce((s, t) => s + nome(t.c).length * 0.46 + 0.85, 0);
+      let k = j + 1;
+      while (k < W && !r.tokens.some((t) => t.slot === k)) k++;
+      const fino = k < W ? r.words[k].start : r.text.length;
+      return (fino - r.words[j].start) * 0.44 >= serve;
+    };
+
+    let parola = null;   // le sillabe di una parola stanno in un gruppo che non va a capo
     r.words.forEach((w, j) => {
       const fine = j + 1 < W ? r.words[j + 1].start : r.text.length;
-      nodo.append(casella(j, r.text.slice(w.start, fine)));
+      if (!w.dentro) { parola = el('span', { class: 'cm-parola' }); nodo.append(parola); }
+      parola.append(casella(j, r.text.slice(w.start, fine), `${w.dentro ? 'cm-sill' : ''} ${sporge(j) ? 'cm-sporge' : ''}`));
     });
     nodo.append(casella(W, 'fine riga', 'cm-edge cm-end'));
   }
@@ -134,7 +149,9 @@ export function chordMoveView(root, song, { transpose = 0, setlistId = null } = 
     const t = token(r, id);
     if (!t) return;
     const max = r.words.length;
-    t.slot = Math.max(-1, Math.min(max, slot));
+    const nuovo = Math.max(-1, Math.min(max, slot));
+    if (nuovo !== t.slot) t.prima = false;
+    t.slot = nuovo;
     // in coda all'elenco: diventa l'ultimo accordo della parola di arrivo
     r.tokens = [...r.tokens.filter((x) => x !== t), t];
     disegnaRiga(r);

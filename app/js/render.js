@@ -3,6 +3,7 @@
 
 import { el } from './ui.js';
 import { transposeCell, prefersFlat, splitCell } from './chords.js';
+import { puntiInterni } from './sillabe.js';
 
 const SECTION_LABELS = {
   rit: 'Ritornello',
@@ -34,12 +35,15 @@ export function renderSongBody(song, { transpose = 0, showChords = true, classNa
       const ln = el('div', { class: `song-line ${line.instr ? 'instr' : ''}`.trim() });
       const segs = line.s || [];
       if (!segs.length) { ln.append(el('span', { class: 'seg' }, [el('span', { class: 'tx', text: ' ' })])); }
-      for (const seg of segs) {
-        const chord = seg.c ? transposeCell(seg.c, transpose, flat) : '';
-        ln.append(el('span', { class: 'seg' }, [
-          el('span', { class: 'ch', text: chord || ' ' }),
-          el('span', { class: 'tx', text: seg.t || (seg.c ? ' ' : '') }),
-        ]));
+      for (const gruppo of uniteAMetaParola(segs)) {
+        const nodi = gruppo.map((seg) => {
+          const chord = seg.c ? transposeCell(seg.c, transpose, flat) : '';
+          return el('span', { class: 'seg' }, [
+            el('span', { class: chord ? 'ch' : 'ch vuoto', text: chord || ' ' }),
+            el('span', { class: 'tx', text: seg.t || (seg.c ? ' ' : '') }),
+          ]);
+        });
+        ln.append(...(nodi.length > 1 ? [el('span', { class: 'unita' }, nodi)] : nodi));
       }
       wrap.append(ln);
     }
@@ -52,6 +56,54 @@ export function renderSongBody(song, { transpose = 0, showChords = true, classNa
   return body;
 }
 
+/**
+ * Un accordo può cadere a metà parola ("soll|evato"). Fra due segmenti il
+ * browser è libero di andare a capo, e la parola si spezzerebbe: qui i pezzi
+ * della stessa parola finiscono in un gruppo che resta sulla stessa riga. Dai
+ * segmenti si stacca solo la parola a cavallo, così il resto va a capo da solo.
+ */
+function uniteAMetaParola(segs) {
+  const legati = (a, b) => Boolean(a && b && a.t && b.t && /\S$/.test(a.t) && /^\S/.test(b.t));
+  const gruppi = [];
+  segs.forEach((seg, i) => {
+    const prima = legati(segs[i - 1], seg);
+    const dopo = legati(seg, segs[i + 1]);
+    const t = seg.t || '';
+    // il primo pezzo deve restare largo almeno quanto l'accordo che porta
+    const minimo = seg.c ? seg.c.length + 2 : 1;
+    const inizi = [...t.matchAll(/\S+/g)].map((m) => m.index).filter((k) => k >= minimo);
+    const tagli = [];
+    if (prima && inizi.length) tagli.push(inizi[0]);
+    if (dopo && inizi.length) tagli.push(inizi[inizi.length - 1]);
+
+    const punti = [0, ...new Set(tagli), t.length];
+    const pezzi = punti.length > 2
+      ? punti.slice(0, -1).map((da, k) => ({ ...(k === 0 && seg.c ? { c: seg.c } : {}), t: t.slice(da, punti[k + 1]) }))
+      : [seg];
+    pezzi.forEach((p, k) => {
+      if (k === 0 && prima) gruppi[gruppi.length - 1].push(p);
+      else gruppi.push([p]);
+    });
+  });
+  return gruppi;
+}
+
+const INLINE_RE = /\[([^[\]]*)\]/g;
+
+/**
+ * Righe che non si possono rendere con gli accordi sopra: quando un accordo è
+ * a metà parola (gli spazi per fargli posto la spezzerebbero) o nel respiro fra
+ * due parole. Queste si scrivono con gli accordi dentro: "Hai soll[DO]evato".
+ */
+function vaInlinea(segs) {
+  return segs.some((seg, i) => {
+    if (!seg.c || !i) return false;
+    const prima = segs.slice(0, i).map((g) => g.t || '').join('');
+    if (seg.t && /^\S/.test(seg.t) && /\S$/.test(prima)) return true;
+    return !seg.t && Boolean(prima.trim()) && segs.slice(i).some((g) => (g.t || '').trim());
+  });
+}
+
 /** Testo semplice con accordi sopra, per l'editor e l'esportazione. */
 export function songToText(song, transpose = 0) {
   const flat = prefersFlat(song.key || '');
@@ -59,6 +111,15 @@ export function songToText(song, transpose = 0) {
   for (const sec of song.sections || []) {
     if (sec.label && sec.label !== 'strumentale') out.push(`[${sec.label}]`);
     for (const line of sec.lines || []) {
+      if (vaInlinea(line.s || [])) {
+        out.push(line.s.map((seg, i) => {
+          const c = seg.c ? `[${transposeCell(seg.c, transpose, flat)}]` : '';
+          const dopo = line.s[i + 1];
+          // [] chiude un accordo che si suona prima della parola, non sopra
+          return c + (seg.t || (dopo && dopo.t && !dopo.c ? '[]' : ''));
+        }).join('').trimEnd());
+        continue;
+      }
       let chordLine = '';
       let textLine = '';
       for (const seg of line.s || []) {
@@ -86,12 +147,20 @@ export function songToText(song, transpose = 0) {
 /**
  * Ricostruisce le sezioni dal testo dell'editor: righe di accordi alternate a
  * righe di testo, blocchi separati da riga vuota, `[rit]` per l'etichetta.
+ * Un accordo può anche stare dentro il testo, al punto esatto: "glo[DO]ria".
  */
 export function textToSong(text) {
   const CHORD_RE = /^(SOL|DO|RE|MI|FA|LA|SI)([#b]?)([^\s/]*(?:\/\d+)?)(\/(SOL|DO|RE|MI|FA|LA|SI)[#b]?)?$/;
   const isChordLine = (l) => {
     const toks = l.trim().split(/\s+/).filter(Boolean);
-    return toks.length > 0 && toks.every((t) => CHORD_RE.test(t));
+    // "(x2)" accanto agli accordi vuol dire "due volte": fa parte della riga
+    return toks.some((t) => CHORD_RE.test(t))
+      && toks.every((t) => CHORD_RE.test(t) || /^\(x\d+\)$/i.test(t));
+  };
+
+  const inlinea = (l) => {
+    const celle = [...l.matchAll(INLINE_RE)].map((m) => m[1].trim()).filter(Boolean);
+    return celle.length > 0 && celle.every((c) => isChordLine(c));
   };
 
   const lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
@@ -111,6 +180,18 @@ export function textToSong(text) {
     const raw = lines[i];
     const line = raw.replace(/\s+$/, '');
     if (!line.trim()) { flush(); continue; }
+
+    if (inlinea(line)) {
+      const pezzi = line.trim().split(INLINE_RE);
+      const s = pezzi[0] ? [{ t: pezzi[0] }] : [];
+      for (let k = 1; k < pezzi.length; k += 2) {
+        const c = pezzi[k].trim().replace(/\s+/g, ' ');
+        const seg = { ...(c ? { c } : {}), ...(pezzi[k + 1] ? { t: pezzi[k + 1] } : {}) };
+        if (seg.c || seg.t) s.push(seg);
+      }
+      ensure().lines.push(s.some((g) => (g.t || '').trim()) ? { s } : { s: s.filter((g) => g.c), instr: true });
+      continue;
+    }
 
     const tag = /^\s*\[([a-zà-ù ]+)\]\s*$/i.exec(line);
     if (tag) { flush(); ensure(tag[1].trim().toLowerCase()); continue; }
@@ -138,7 +219,7 @@ export function textToSong(text) {
 
 /**
  * Aggancia ogni accordo all'inizio di parola più vicino, come fa l'importer del
- * catalogo. Serve anche a rendere reversibile il passaggio testo→dati: due
+ * catalogo, o all'inizio di sillaba nelle parole di tre o più. Serve anche a rendere reversibile il passaggio testo→dati: due
  * accordi sulla stessa parola tornano in un'unica cella invece di spezzarla.
  */
 function buildSegments(lyric, chords) {
@@ -149,7 +230,10 @@ function buildSegments(lyric, chords) {
   const starts = [];
   const wordRe = /\S+/g;
   let w;
-  while ((w = wordRe.exec(body))) starts.push(w.index);
+  while ((w = wordRe.exec(body))) {
+    const da = w.index;
+    starts.push(da, ...puntiInterni(w[0]).map((k) => da + k));
+  }
 
   const placed = [];
   const leading = [];   // accordi di anacrusi, prima che il testo cominci
@@ -183,39 +267,71 @@ function buildSegments(lyric, chords) {
 
 // ------------------------------------------------- spostamento degli accordi
 //
-// Il testo resta fisso; gli accordi si agganciano alle parole. Ogni accordo è
+// Il testo resta fisso; gli accordi si agganciano alle parole, o alle sillabe
+// di quelle lunghe. Ogni accordo è
 // un elemento a sé (anche quando due stanno sulla stessa parola), così si può
 // prendere e spostare singolarmente. Le posizioni speciali sono:
 //   slot -1      prima del testo (anacrusi)
-//   slot 0..W-1  sulla parola corrispondente
+//   slot 0..W-1  sulla parola (o sillaba) corrispondente
 //   slot W       dopo l'ultima parola (accordi di raccordo a fine riga)
 
-/** Riga del canto -> {text, words, tokens, instr}. */
+/**
+ * Riga del canto -> {text, words, tokens, instr}. `words` sono i punti dove un
+ * accordo può stare: le parole e, da tre sillabe in su, le singole sillabe
+ * (`dentro` = continua la parola precedente).
+ */
 export function lineToModel(line, lineId = 0) {
   const segs = line.s || [];
   const text = segs.map((g) => g.t || '').join('');
+
+  // accordi già scritti a metà parola: quel punto resta disponibile com'è
+  const giaDentro = new Set();
+  let pos = 0;
+  for (const seg of segs) {
+    if (seg.c && pos > 0 && /\S/.test(text[pos] || ' ') && /\S/.test(text[pos - 1])) giaDentro.add(pos);
+    pos += (seg.t || '').length;
+  }
+
   const words = [];
-  const re = /\S+/g;
-  let m;
-  while ((m = re.exec(text))) words.push({ start: m.index, end: m.index + m[0].length });
+  for (const m of text.matchAll(/\S+/g)) {
+    const da = m.index;
+    const a = da + m[0].length;
+    const esistenti = [...giaDentro].filter((k) => k > da && k < a);
+    let punti = puntiInterni(m[0]).map((k) => k + da);
+    // "soll|evato" prende il posto di "sol|levato": non servono tutti e due
+    for (const e of esistenti) {
+      const vicino = punti.find((k) => Math.abs(k - e) <= 1);
+      punti = punti.filter((k) => k !== vicino);
+    }
+    const inizi = [da, ...[...punti, ...esistenti].sort((x, y) => x - y)];
+    inizi.forEach((k, i) => words.push({ start: k, end: inizi[i + 1] || a, dentro: i > 0 }));
+  }
   const W = words.length;
 
   const tokens = [];
-  let pos = 0;
+  pos = 0;
   let n = 0;
   for (const seg of segs) {
     const t = seg.t || '';
     if (seg.c) {
       let slot;
+      let prima = false;
       if (!t.trim()) {
-        // solo accordo: prima del testo, oppure in coda alla riga
+        // solo accordo: in anacrusi (a inizio riga o nel respiro prima di una
+        // parola), oppure in coda alla riga
         const prossima = words.findIndex((w) => w.start >= pos);
         slot = prossima < 0 ? W : (prossima === 0 ? -1 : prossima);
+        prima = prossima > 0;
       } else {
         const idx = words.findIndex((w) => w.end > pos);
         slot = idx < 0 ? W : idx;
       }
-      for (const c of splitCell(seg.c)) tokens.push({ id: `${lineId}:${n++}`, c, slot });
+      for (const c of splitCell(seg.c)) {
+        // "(x2)" non è un accordo: resta attaccato a quello che lo precede
+        const ult = tokens[tokens.length - 1];
+        if (/^\(x\d+\)$/i.test(c) && ult) ult.c += ` ${c}`;
+        else tokens.push({ id: `${lineId}:${n++}`, c, slot, prima });
+      }
     }
     pos += t.length;
   }
@@ -232,7 +348,7 @@ export function modelToLine(model) {
   for (const t of tokens) {
     if (t.slot < 0 || t.slot >= W) continue;
     if (!perParola.has(t.slot)) perParola.set(t.slot, []);
-    perParola.get(t.slot).push(t.c);
+    perParola.get(t.slot).push(t);
   }
   const slots = [...perParola.keys()].sort((a, b) => a - b);
 
@@ -244,7 +360,10 @@ export function modelToLine(model) {
     slots.forEach((slot, i) => {
       const da = words[slot].start;
       const a = i + 1 < slots.length ? words[slots[i + 1]].start : text.length;
-      segs.push({ c: perParola.get(slot).join(' '), t: text.slice(da, a) });
+      const qui = perParola.get(slot);
+      for (const t of qui) if (t.prima) segs.push({ c: t.c });
+      const sopra = qui.filter((t) => !t.prima).map((t) => t.c).join(' ');
+      segs.push({ ...(sopra ? { c: sopra } : {}), t: text.slice(da, a) });
     });
   }
   for (const t of tokens) if (t.slot >= W) segs.push({ c: t.c });

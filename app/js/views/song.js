@@ -808,7 +808,8 @@ export function editSong(song, repaint) {
     const capo = el('input', { class: 'input', type: 'number', inputmode: 'numeric', min: '0', max: '11', value: song.capo || 0 });
     const notes = el('textarea', { class: 'input', style: 'min-height:4rem;font-family:inherit', value: song.notes || '', placeholder: 'Note per il coro' });
     const video = el('input', { class: 'input', type: 'url', inputmode: 'url', spellcheck: 'false', value: song.video || '', placeholder: 'Link YouTube (facoltativo)' });
-    const text = el('textarea', { class: 'input', style: 'min-height:16rem', value: songToText(song) });
+    const testoIniziale = songToText(song);
+    const text = el('textarea', { class: 'input', style: 'min-height:16rem', value: testoIniziale });
 
     const momentBoxes = MOMENTS.map((m) => {
       const cb = el('input', { type: 'checkbox', class: 'pick', checked: (song.moments || []).includes(m.id) });
@@ -834,7 +835,7 @@ export function editSong(song, repaint) {
       el('label', { class: 'field' }, [el('span', { text: 'Video (YouTube)' }), video]),
       el('label', { class: 'field' }, [el('span', { text: 'Note' }), notes]),
       el('label', { class: 'field' }, [
-        el('span', { text: 'Testo e accordi — gli accordi vanno sulla riga sopra, allineati alla sillaba. Usa [rit] per marcare il ritornello.' }),
+        el('span', { text: 'Testo e accordi — gli accordi vanno sulla riga sopra, allineati alla sillaba; oppure dentro la parola, tra parentesi quadre: glo[DO]ria. Usa [rit] per marcare il ritornello.' }),
         text,
       ]),
       el('div', { class: 'modal-foot' }, [
@@ -855,7 +856,8 @@ export function editSong(song, repaint) {
               video: normalizeVideo(video.value),
               moments: momentBoxes.filter((b) => b.cb.checked).map((b) => b.id),
               seasons: seasonBoxes.filter((b) => b.cb.checked).map((b) => b.id),
-              sections: textToSong(text.value),
+              // testo non toccato: si tengono le posizioni esatte degli accordi
+              sections: song.id && text.value === testoIniziale ? song.sections : textToSong(text.value),
             };
             if (song.id) store.saveSong(updated);
             else store.newSong(updated);

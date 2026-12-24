@@ -117,6 +117,31 @@ def segments(lyric, chords):
     return segs
 
 
+INLINE_RE = re.compile(r"\[([^\[\]]*)\]")
+
+
+def is_inline_line(line):
+    """"[MIm]Hai soll[DO]evato": accordi scritti dentro il testo, al punto esatto."""
+    cells = [c for c in INLINE_RE.findall(line) if c.strip()]
+    return bool(cells) and all(CHORD_RE.match(c.split()[0]) for c in cells)
+
+
+def inline_segments(line):
+    """Come segments(), ma senza agganciare alla parola: la posizione e' quella
+    scritta, anche a meta' parola. "[MIm][]Hai" = accordo suonato prima di "Hai"."""
+    parts = INLINE_RE.split(line.strip())
+    segs = [{"t": parts[0]}] if parts[0] else []
+    for c, t in zip(parts[1::2], parts[2::2]):
+        seg = {}
+        if c.strip():
+            seg["c"] = " ".join(c.split())
+        if t:
+            seg["t"] = t
+        if seg:
+            segs.append(seg)
+    return segs
+
+
 SECTION_RE = re.compile(
     r"^\s*(RIT\.?|RITORNELLO|RIF\.?|BRIDGE|PONTE|FINALE|CODA|INTRO|STROFA)\b[:.]?\s*",
     re.IGNORECASE,
@@ -171,6 +196,13 @@ def parse(text, title):
             if cur:
                 sections.append(cur)
                 cur = []
+            i += 1
+            continue
+        if is_inline_line(line):
+            ln = {"s": inline_segments(line)}
+            if not SECTION_RE.sub("", "".join(g.get("t", "") for g in ln["s"])).strip():
+                ln["instr"] = True  # "INTRO: [MIm][DO]": solo accordi
+            push(ln, line.strip())
             i += 1
             continue
         if is_chord_line(line):

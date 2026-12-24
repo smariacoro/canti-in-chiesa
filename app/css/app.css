@@ -365,7 +365,17 @@ textarea.input { min-height: 8rem; resize: vertical; font-family: ui-monospace, 
      (senza, si leggevano attaccati: "SOLDORE"). */
   padding-right: .55em;
 }
+.seg .ch.vuoto { width: 0; padding: 0; overflow: hidden; }
 .seg .tx { display: block; white-space: pre-wrap; }
+/* Pezzi della stessa parola, divisi da un accordo: mai a capo in mezzo. Se
+   l'accordo è più largo della sillaba, un filo riempie il vuoto e la parola
+   continua a leggersi intera. */
+.unita { white-space: nowrap; }
+.unita .seg:not(:last-child) .ch { padding-right: .3em; }
+.unita .seg:not(:last-child) .tx { display: flex; }
+.unita .seg:not(:last-child) .tx::after {
+  content: ''; flex: 1; align-self: center; border-bottom: 1px solid currentColor; opacity: .45;
+}
 .song-body.no-chords .seg .ch { display: none; }
 .song-body.no-chords .song-line.instr { display: none; }
 .song-body.mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
@@ -540,6 +550,14 @@ textarea.input { min-height: 8rem; resize: vertical; font-family: ui-monospace, 
   display: inline-flex; flex-direction: column; vertical-align: bottom;
   border-radius: 6px; cursor: pointer;
 }
+.cm-parola { white-space: nowrap; }
+/* confine di sillaba: una tacca bassa, che non disturba la lettura */
+.cm-sill .cm-tx {
+  background: linear-gradient(color-mix(in srgb, var(--accent) 65%, transparent) 0 0) left bottom / 1.5px 32% no-repeat;
+}
+/* l'accordo sporge sulle sillabe libere che seguono, senza allargare la parola */
+.cm-sporge .cm-chips { width: 0; white-space: nowrap; }
+.cm-sporge .cm-chip { flex: none; }
 .cm-word.over { background: color-mix(in srgb, var(--accent) 16%, transparent); outline: 2px dashed var(--accent); outline-offset: 1px; }
 .cm-chips { display: flex; gap: .2em; min-height: 1.5em; align-items: flex-end; }
 .cm-tx { white-space: pre-wrap; }

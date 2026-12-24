@@ -23,7 +23,7 @@ sia su iPhone. Non c'è niente da compilare — è HTML, CSS e JavaScript puri.
   pausa, con alcuni modelli pronti. *Prova il ritmo* la fa sentire evidenziando la
   casella corrente.
 - **Spostamento degli accordi**: una modalità in cui il testo resta fisso e gli accordi
-  si trascinano sulla parola giusta (oppure si toccano e si sposta con le frecce), per
+  si trascinano sulla parola giusta, o sulla sillaba nelle parole di tre o più (oppure si toccano e si sposta con le frecce), per
   correggere quelli allineati male nei documenti originali.
 - **Scorrimento automatico** del testo (pagina del canto e modalità messa), con velocità
   da 1 a 10 ricordata per ogni canto sul dispositivo; si ferma al tocco e in fondo.
@@ -134,6 +134,7 @@ app/                    la PWA, è questa che va pubblicata
     sync.js             sincronizzazione con Supabase
     render.js           testo con accordi ⇄ testo modificabile
     chords.js           accordi italiani: analisi, trasposizione, frequenze
+    sillabe.js          divisione in sillabe, per gli accordi dentro le parole
     audio.js            metronomo a crome, pennata, nota di riferimento, tap tempo
     rhythm.js           modelli di pennata della chitarra
     liturgy.js          tempo liturgico, letture del giorno, canti suggeriti
@@ -212,6 +213,11 @@ Formato del testo: gli accordi vanno sulla riga sopra, allineati alla sillaba;
 una riga vuota separa le strofe; `[rit]` marca il ritornello. Due accordi
 separati da **un solo** spazio si intendono impilati sulla stessa sillaba, da due
 o più spazi come posizioni distinte.
+
+Così ogni accordo si aggancia all'inizio della parola più vicina. Se deve cadere
+in un punto preciso, anche a metà parola, nei file di `tools/raw/` si scrive
+dentro il testo: `Hai soll[DO]evato i nostri [SOL]volti` (vale anche nell'editor dell'app). Con `[MIm][]Hai`
+l'accordo si suona prima che il testo cominci.
 
 ## Dopo un aggiornamento
 
