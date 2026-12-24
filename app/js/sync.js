@@ -6,7 +6,7 @@
 // lettura; fra dispositivi diversi vince l'ultima scrittura arrivata al server.
 
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js';
-import { store } from './store.js';
+import { store, meseCorrente } from './store.js';
 
 const AUTH_KEY = 'cic.auth.v1';
 
@@ -223,6 +223,7 @@ class Sync extends EventTarget {
       // a com'era, rimanderebbe al server la versione vecchia cancellando i
       // canti aggiunti nel frattempo da un altro dispositivo.
       await this._pull();
+      await pulisciScalette();
       await this._push();
       this._set(store.pending.length ? 'pending' : 'ok');
       return true;
@@ -289,6 +290,24 @@ class Sync extends EventTarget {
       hidden: hiddenRow && Array.isArray(hiddenRow.data.ids) ? hiddenRow.data.ids : null,
       pulledAt: stamps.length ? stamps[stamps.length - 1] : store.state.pulledAt,
     });
+  }
+}
+
+/**
+ * Elimina le scalette dei mesi finiti. L'eliminazione arriva a tutto il coro,
+ * quindi il mese non lo decide l'orologio del telefono, che può essere
+ * sbagliato, ma la data con cui risponde il sito. Senza rete non si tocca nulla.
+ */
+export async function pulisciScalette() {
+  if (!store.oldSetlists(meseCorrente()).length) return 0;
+  try {
+    // HEAD: il service worker non la serve dalla cache
+    const r = await fetch('manifest.webmanifest', { method: 'HEAD', cache: 'no-store' });
+    const data = new Date(r.headers.get('date') || NaN);
+    if (!r.ok || Number.isNaN(data.getTime())) return 0;
+    return store.purgeSetlists(meseCorrente(data));
+  } catch (e) {
+    return 0;
   }
 }
 

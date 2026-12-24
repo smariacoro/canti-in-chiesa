@@ -3,6 +3,7 @@
 
 import { el, clear, highlight, toast, modal } from '../ui.js';
 import { store, MOMENTS, SEASONS, momentLabel, seasonLabel, byTitle } from '../store.js';
+import { versoTrovato } from '../search.js';
 import { navigate } from '../router.js';
 import { newsBanner } from './setlists.js';
 import { suggerimentiPerCasella } from './suggest.js';
@@ -101,12 +102,15 @@ export function songsView(root, params) {
   const listWrap = el('div');
   root.append(listWrap);
 
+  let trovati = null;   // esito dell'ultima ricerca
+
   function paint() {
     clear(listWrap);
     const moment = slotMoment || ui.moment;
     // Riempiendo una casella non si nascondono gli altri canti: capita di
     // volerne uno "da comunione" all'offertorio. Vengono solo dopo.
-    const results = store.search(ui.q, { moment: slotMoment ? null : ui.moment, seasons: ui.seasons });
+    trovati = store.search(ui.q, { moment: slotMoment ? null : ui.moment, seasons: ui.seasons });
+    const results = trovati.canti;
 
     if (!results.length) {
       listWrap.append(el('div', { class: 'empty' }, [
@@ -114,6 +118,13 @@ export function songsView(root, params) {
         el('span', { text: ui.q ? 'Prova con un’altra parola, oppure togli i filtri attivi.' : 'Togli qualche filtro per vedere più canti.' }),
       ]));
       return;
+    }
+
+    if (trovati.simili) {
+      listWrap.append(el('p', {
+        class: 'lit-note', style: 'margin:.4rem .2rem',
+        text: 'Nessun canto ha tutte queste parole. Ecco i più simili:',
+      }));
     }
 
     // Casella della scaletta: prima i canti adatti a quel momento, poi gli altri.
@@ -202,10 +213,15 @@ export function songsView(root, params) {
     if (s.bpm) meta.append(el('span', { text: `· ${s.bpm} bpm` }));
 
     const title = el('div', { class: 't' });
-    title.append(highlight(s.title, ui.q));
+    const termini = ui.q && trovati ? trovati.termini(s) : [];
+    title.append(highlight(s.title, termini));
+    // trovato per il testo e non per il titolo: si mostra il verso
+    const verso = versoTrovato(s, termini);
+    const citazione = verso ? el('div', { class: 'verso' }) : null;
+    if (citazione) citazione.append('«', highlight(verso, termini), '»');
 
     const li = el('li', { class: 'song-row', role: 'button', tabindex: '0' }, [
-      el('div', { class: 'grow' }, [title, meta]),
+      el('div', { class: 'grow' }, [title, citazione, meta]),
       s.key ? el('span', { class: 'badge-key', text: s.key }) : null,
     ]);
 

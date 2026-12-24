@@ -14,7 +14,9 @@ sia su iPhone. Non c'è niente da compilare — è HTML, CSS e JavaScript puri.
 - **Ordinamento per momento della messa** (Ingresso, Gloria, Al Vangelo, Offertorio,
   Santo, Comunione, Finale) e, dentro ogni momento, in ordine alfabetico di titolo.
   Un canto può stare in più momenti.
-- **Ricerca** per titolo e per parole del testo, con filtri per tempo liturgico.
+- **Ricerca** per titolo e per parole del testo, con filtri per tempo liturgico. Se il
+  canto è trovato per il testo si vede il verso; se le parole non ci sono tutte, o c'è un
+  errore di battitura, vengono proposti i canti più simili.
 - **Zoom indipendenti** per i comandi e per il testo dei canti.
 - **Tonalità e ritmo**: toccando la tonalità si sente l'accordo per intonare;
   toccando il bpm parte il metronomo. Il riquadro *Ritmo* di ogni canto raccoglie
@@ -35,6 +37,9 @@ sia su iPhone. Non c'è niente da compilare — è HTML, CSS e JavaScript puri.
   poi tutti gli altri, perché capita di volere un canto della comunione all'offertorio.
   Si possono mettere più canti nello stesso momento (in coda all'ingresso, all'offertorio e alla comunione; altrove i successivi sono segnati *extra*)
   o fuori schema.
+- **Pulizia automatica**: finito il mese (da mezzogiorno del giorno 1), le sue scalette
+  vengono eliminate per tutti. Il mese lo stabilisce la data con cui risponde il sito,
+  non l'orologio del telefono, che se sbagliato cancellerebbe quelle in corso.
 - **Canti suggeriti dalle letture**: nella scaletta, per la data della messa, l'app
   scarica le letture del giorno e propone per ogni momento i canti che ne riprendono le
   parole, indicando quali. Il tempo liturgico si calcola dalla data e ha la precedenza:
@@ -134,6 +139,7 @@ app/                    la PWA, è questa che va pubblicata
     sync.js             sincronizzazione con Supabase
     render.js           testo con accordi ⇄ testo modificabile
     chords.js           accordi italiani: analisi, trasposizione, frequenze
+    search.js           ricerca, verso trovato, canti simili
     sillabe.js          divisione in sillabe, per gli accordi dentro le parole
     audio.js            metronomo a crome, pennata, nota di riferimento, tap tempo
     rhythm.js           modelli di pennata della chitarra

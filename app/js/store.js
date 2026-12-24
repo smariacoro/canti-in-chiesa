@@ -2,6 +2,8 @@
 // Tutto vive in localStorage, così l'app è pienamente utilizzabile senza rete;
 // la sincronizzazione è un livello opzionale sopra questo (vedi sync.js).
 
+import { fold, cerca } from './search.js';
+
 const KEY = 'cic.state.v2';
 
 export const MOMENTS = [
@@ -36,14 +38,7 @@ const momentRank = (id) => {
   return i < 0 ? 99 : i;
 };
 
-/** Confronto testuale insensibile ad accenti e maiuscole, per ricerca e ordinamento. */
-export function fold(s) {
-  return String(s || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[’']/g, "'")
-    .toLowerCase();
-}
+export { fold };
 
 const collator = new Intl.Collator('it', { sensitivity: 'base', numeric: true });
 export const byTitle = (a, b) => collator.compare(a.title, b.title);
@@ -219,18 +214,12 @@ class Store extends EventTarget {
     return Boolean(this.state.songs[id]) && this.base.some((s) => s.id === id);
   }
 
+  /** Ricerca con filtri. Vedi cerca() in search.js per il risultato. */
   search(query, { moment = null, seasons = [] } = {}) {
-    const q = fold(query).trim();
-    const terms = q ? q.split(/\s+/) : [];
     let list = this.songs;
     if (moment) list = list.filter((s) => s.moments.includes(moment));
     if (seasons.length) list = list.filter((s) => seasons.every((x) => s.seasons.includes(x)));
-    if (!terms.length) return list;
-    return list
-      .map((s) => ({ s, score: score(s, terms) }))
-      .filter((r) => r.score > 0)
-      .sort((a, b) => b.score - a.score || byTitle(a.s, b.s))
-      .map((r) => r.s);
+    return cerca(list, query, byTitle);
   }
 
   // ----------------------------------------------------------------- scalette
@@ -272,6 +261,24 @@ class Store extends EventTarget {
     this.state.setlists[id] = { ...cur, deleted: true, items: [], updatedAt: nowIso(), dirty: true };
     this._save();
     this._emit();
+  }
+
+  /** Scalette di un mese già finito alla data indicata ("AAAA-MM"). */
+  oldSetlists(mese) {
+    return this.setlists.filter((s) => meseFinito(s.date, mese));
+  }
+
+  /** Le elimina, qui e (alla prossima sincronizzazione) per tutti. */
+  purgeSetlists(mese) {
+    const vecchie = this.oldSetlists(mese);
+    if (!vecchie.length) return 0;
+    for (const s of vecchie) {
+      this.state.setlists[s.id] = { ...s, deleted: true, items: [], notes: '', updatedAt: nowIso(), dirty: true };
+      delete this.state.seen[s.id];
+    }
+    this._save();
+    this._emit();
+    return vecchie.length;
   }
 
   // ------------------------------------------------- scalette ancora da vedere
@@ -400,25 +407,23 @@ class Store extends EventTarget {
   }
 }
 
+/**
+ * Il mese in corso ai fini della pulizia, come "AAAA-MM". Passa al nuovo solo a
+ * mezzogiorno del primo: la messa del 31 sera non sparisce mentre la si canta.
+ */
+export function meseCorrente(adesso = new Date()) {
+  const d = new Date(adesso.getTime() - 12 * 3600 * 1000);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+export function meseFinito(data, mese = meseCorrente()) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(data || '') && data.slice(0, 7) < mese;
+}
+
 function sameIds(a, b) {
   if (a.length !== b.length) return false;
   const set = new Set(a);
   return b.every((x) => set.has(x));
-}
-
-function score(song, terms) {
-  const title = fold(song.title);
-  const words = title.split(/\s+/);
-  const lyrics = fold(songText(song));
-  let total = 0;
-  for (const t of terms) {
-    if (title === t) total += 100;
-    else if (words.some((w) => w.startsWith(t))) total += 40;
-    else if (title.includes(t)) total += 20;
-    else if (lyrics.includes(t)) total += 5;
-    else return 0;
-  }
-  return total;
 }
 
 let textCache = new WeakMap();

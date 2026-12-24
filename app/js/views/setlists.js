@@ -1,7 +1,7 @@
 // Scalette: elenco per data e dettaglio della singola celebrazione.
 
 import { el, clear, toast, modal, confirmDialog, formatDate, dayMonth, relativeDay, nextSunday } from '../ui.js';
-import { store, MOMENTS, momentLabel } from '../store.js';
+import { store, MOMENTS, momentLabel, meseFinito } from '../store.js';
 import { navigate } from '../router.js';
 import { suggestionsCard } from './suggest.js';
 
@@ -40,6 +40,10 @@ export function setlistsView(root, params) {
     root.append(el('div', { class: 'section-title' }, [el('span', { text: 'Passate' }), el('span', { class: 'count', text: String(past.length) })]));
     root.append(el('div', {}, past.map((s) => row(s, false))));
   }
+  root.append(el('p', {
+    style: 'color:var(--ink-faint);font-size:.78rem;margin-top:.9rem;text-align:center',
+    text: 'Quando un mese finisce, le sue scalette si eliminano da sole.',
+  }));
 }
 
 /**
@@ -101,11 +105,20 @@ function row(sl, isNext) {
   ]);
 }
 
+/** Una scaletta di un mese già finito verrebbe eliminata subito dalla pulizia. */
+function rifiutaMeseFinito(campo) {
+  if (!meseFinito(campo.value)) return false;
+  toast('Quella data è di un mese già finito: controllala.', 4000);
+  campo.focus();
+  return true;
+}
+
 export function newSetlist(prefill = {}) {
   modal('Nuova scaletta', (close) => {
     const date = el('input', { class: 'input', type: 'date', value: prefill.date || nextSunday() });
     const title = el('input', { class: 'input', value: prefill.title || '', placeholder: 'es. Messa delle 11, Veglia pasquale' });
     const save = () => {
+      if (rifiutaMeseFinito(date)) return;
       const sl = store.saveSetlist({ date: date.value, title: title.value.trim(), items: [] });
       close();
       navigate(`#/scaletta/${sl.id}`);
@@ -351,6 +364,7 @@ function editSetlist(sl, repaint) {
         el('button', {
           class: 'btn primary', type: 'button', text: 'Salva',
           onclick: () => {
+            if (rifiutaMeseFinito(date)) return;
             store.saveSetlist({ ...sl, date: date.value, title: title.value.trim(), notes: notes.value });
             close();
             toast('Scaletta aggiornata');

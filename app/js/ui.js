@@ -1,5 +1,7 @@
 // Piccoli helper condivisi: costruzione DOM, modali, toast, date in italiano.
 
+import { tratti } from './search.js';
+
 export function el(tag, props = {}, children = []) {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
@@ -153,27 +155,16 @@ export function nextSunday() {
 
 // -------------------------------------------------------------------- varie
 
-export function highlight(text, query) {
-  if (!query) return document.createTextNode(text);
+/** Testo con le parole cercate evidenziate. */
+export function highlight(text, termini) {
+  const t = String(text || '').normalize('NFC');
   const frag = document.createDocumentFragment();
-  const norm = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const hay = norm(text);
-  const terms = norm(query).split(/\s+/).filter(Boolean);
-  const marks = [];
-  for (const t of terms) {
-    let i = hay.indexOf(t);
-    while (i >= 0) { marks.push([i, i + t.length]); i = hay.indexOf(t, i + t.length); }
-  }
-  if (!marks.length) return document.createTextNode(text);
-  marks.sort((a, b) => a[0] - b[0]);
   let pos = 0;
-  for (const [a, b] of marks) {
-    if (a < pos) continue;
-    if (a > pos) frag.append(text.slice(pos, a));
-    frag.append(el('mark', { text: text.slice(a, b) }));
+  for (const [a, b] of tratti(t, termini || [])) {
+    frag.append(t.slice(pos, a), el('mark', { text: t.slice(a, b) }));
     pos = b;
   }
-  if (pos < text.length) frag.append(text.slice(pos));
+  frag.append(t.slice(pos));
   return frag;
 }
 

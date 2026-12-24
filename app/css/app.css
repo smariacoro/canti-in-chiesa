@@ -290,6 +290,10 @@ textarea.input { min-height: 8rem; resize: vertical; font-family: ui-monospace, 
   font-weight: 700; font-size: .78rem; color: var(--chord);
   background: var(--accent-soft); border-radius: 999px; padding: .2rem .45rem;
 }
+.song-row .verso {
+  font-family: Georgia, "Iowan Old Style", "Times New Roman", serif; font-size: .9rem; line-height: 1.35;
+  color: var(--ink-soft); margin: .15rem 0 .1rem;
+}
 .song-row mark { background: color-mix(in srgb, var(--gold) 35%, transparent); color: inherit; border-radius: 3px; }
 
 .pick { flex: none; width: 1.35rem; height: 1.35rem; accent-color: var(--accent); }
