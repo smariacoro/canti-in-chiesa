@@ -45,6 +45,10 @@ export function playView(root, params, id) {
   const item = sl.items[index];
   const song = store.song(item.songId);
 
+  // più canti nello stesso momento: si dice a che punto si è ("Comunione 2/3")
+  const stesso = sl.items.map((x, i) => (x.moment === item.moment ? i : -1)).filter((i) => i >= 0);
+  const posto = item.moment && stesso.length > 1 ? ` ${stesso.indexOf(index) + 1}/${stesso.length}` : '';
+
   const go = (i) => navigate(`#/messa/${sl.id}?i=${Math.max(0, Math.min(total - 1, i))}`);
   const esci = () => { leavePlay(); navigate(`#/scaletta/${sl.id}`); };
 
@@ -62,7 +66,7 @@ export function playView(root, params, id) {
     }),
     el('span', {
       class: 'play-moment',
-      text: item.moment ? momentLabel(item.moment) : 'Extra',
+      text: item.moment ? momentLabel(item.moment) + posto : 'Extra',
     }),
   ]));
 

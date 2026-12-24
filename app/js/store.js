@@ -5,12 +5,13 @@
 const KEY = 'cic.state.v2';
 
 export const MOMENTS = [
-  { id: 'ingresso',   label: 'Ingresso' },
+  // coda: momenti lunghi, in cui è normale cantare più canti di seguito
+  { id: 'ingresso',   label: 'Ingresso', coda: true },
   { id: 'gloria',     label: 'Gloria' },
   { id: 'vangelo',    label: 'Al Vangelo' },
-  { id: 'offertorio', label: 'Offertorio' },
+  { id: 'offertorio', label: 'Offertorio', coda: true },
   { id: 'santo',      label: 'Santo' },
-  { id: 'comunione',  label: 'Comunione' },
+  { id: 'comunione',  label: 'Comunione', coda: true },
   { id: 'finale',     label: 'Finale' },
 ];
 

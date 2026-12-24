@@ -33,7 +33,7 @@ sia su iPhone. Non c'è niente da compilare — è HTML, CSS e JavaScript puri.
   aspetta il suo canto, e restano visibili anche vuote così si vede a colpo d'occhio
   cosa manca. Riempiendo una casella l'elenco propone prima i canti di quel momento e
   poi tutti gli altri, perché capita di volere un canto della comunione all'offertorio.
-  Si possono mettere più canti nello stesso momento (i successivi sono segnati *extra*)
+  Si possono mettere più canti nello stesso momento (in coda all'ingresso, all'offertorio e alla comunione; altrove i successivi sono segnati *extra*)
   o fuori schema.
 - **Canti suggeriti dalle letture**: nella scaletta, per la data della messa, l'app
   scarica le letture del giorno e propone per ogni momento i canti che ne riprendono le

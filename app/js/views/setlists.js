@@ -216,9 +216,15 @@ export function setlistView(root, params, id) {
     group.forEach((g, pos) => {
       numero++;
       wrap.append(itemRow(sl, g, numero, repaint, {
-        group, pos, extra: pos > 0,
+        group, pos, extra: pos > 0 && !m.coda,
       }));
     });
+    if (m.coda) {
+      wrap.append(el('button', {
+        class: 'sl-empty sl-altro', type: 'button',
+        onclick: () => navigate(`#/canti?aggiungi=${sl.id}&momento=${m.id}`),
+      }, [el('span', { text: `+  Un altro canto per ${m.label.toLowerCase()}` })]));
+    }
   }
 
   wrap.append(el('div', { class: 'sl-moment' }, [

@@ -453,6 +453,9 @@ textarea.input { min-height: 8rem; resize: vertical; font-family: ui-monospace, 
   border: 1px dashed var(--line); border-radius: var(--radius-sm);
   padding: .45rem .6rem;
 }
+/* "un altro canto": più discreto della casella ancora vuota */
+.sl-altro { min-height: 2.6rem; padding: .3rem .75rem; font-size: .82rem; }
+.sl-altro span { border-color: transparent; padding: .35rem .6rem; }
 .sl-empty:active span, .sl-empty:hover span { border-color: var(--accent); color: var(--accent); }
 
 .sl-extra {
